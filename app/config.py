@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "sqlite+aiosqlite:///./safety.db"
     admin_username: str = "admin"
-    admin_password: str = "<SET_ADMIN_PASSWORD>"
+    admin_password: str = ""
     admin_token: str = ""
     api_key_prefix: str = "safety_"
     api_key_ttl_days: int = 365
