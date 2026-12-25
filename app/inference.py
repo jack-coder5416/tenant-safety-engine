@@ -65,12 +65,16 @@ def _run_inference(prompt: str, policy: dict[str, set[str]]) -> dict[str, Any]:
 
 class SafetyInferenceWorker:
     def __init__(self, max_workers: int = 1) -> None:
-        self._executor = ProcessPoolExecutor(max_workers=max_workers)
+        self._lite = _SETTINGS.safety_inference_mode.lower() == "lite"
+        self._executor = None if self._lite else ProcessPoolExecutor(max_workers=max_workers)
 
     def analyze(self, prompt: str, policy: dict[str, set[str]]) -> dict[str, Any]:
+        if self._lite:
+            return _run_inference(prompt, policy)
         return self._executor.submit(_run_inference, prompt, policy).result(
             timeout=_SETTINGS.inference_timeout_seconds
         )
 
     def shutdown(self) -> None:
-        self._executor.shutdown(wait=True, cancel_futures=True)
+        if self._executor is not None:
+            self._executor.shutdown(wait=True, cancel_futures=True)
