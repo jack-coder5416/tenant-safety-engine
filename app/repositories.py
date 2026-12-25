@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -189,11 +189,11 @@ class RequestRepository:
         window_start = datetime.now(UTC) - timedelta(hours=24)
         statement = select(
             func.count(SafetyRequest.id),
-            func.sum(SafetyRequest.decision == "ALLOW"),
-            func.sum(SafetyRequest.decision == "REVIEW"),
-            func.sum(SafetyRequest.decision == "REDACT"),
-            func.sum(SafetyRequest.decision == "BLOCK"),
-            func.sum(SafetyRequest.status == "ERROR"),
+            func.count(case((SafetyRequest.decision == "ALLOW", 1))),
+            func.count(case((SafetyRequest.decision == "REVIEW", 1))),
+            func.count(case((SafetyRequest.decision == "REDACT", 1))),
+            func.count(case((SafetyRequest.decision == "BLOCK", 1))),
+            func.count(case((SafetyRequest.status == "ERROR", 1))),
             func.avg(SafetyRequest.latency_ms),
             func.avg(SafetyRequest.risk_score),
             func.count(SafetyRequest.id).filter(SafetyRequest.created_at >= window_start),
