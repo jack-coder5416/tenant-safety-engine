@@ -7,7 +7,12 @@ from app.base import Base
 from app.config import get_settings
 
 settings = get_settings()
-database_url = os.getenv("POSTGRES_URL") or os.getenv("POSTGRES_PRISMA_URL") or settings.database_url
+database_url = (
+    os.getenv("POSTGRES_URL")
+    or os.getenv("POSTGRES_PRISMA_URL")
+    or os.getenv("DATABASE_URL")
+    or ("sqlite+aiosqlite:///:memory:" if os.getenv("VERCEL") else settings.database_url)
+)
 if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql+asyncpg://", 1)
 elif database_url.startswith("postgresql://"):
