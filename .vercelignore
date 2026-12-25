@@ -1,6 +1,7 @@
 .git
 .github
 .venv
+.safety_venv
 venv
 node_modules
 frontend/node_modules
