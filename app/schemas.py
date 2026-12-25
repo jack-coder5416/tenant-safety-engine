@@ -153,6 +153,9 @@ class SafetyResponse(BaseModel):
     audit_id: str
     processing_time_ms: float
     policy_version: int
+    categories: list[dict[str, object]] = Field(default_factory=list)
+    pii_entities: list[dict[str, object]] = Field(default_factory=list)
+    toxicity: dict[str, float] = Field(default_factory=dict)
 
 
 class MonitoringSummary(BaseModel):

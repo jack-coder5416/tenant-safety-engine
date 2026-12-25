@@ -10,6 +10,7 @@ import { RequestHistoryPage } from './pages/RequestHistoryPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { TenantManagementPage } from './pages/TenantManagementPage'
+import { RedTeamBenchmarkPage } from './pages/RedTeamBenchmarkPage'
 
 const App = () => (
   <AuthProvider>
@@ -21,6 +22,7 @@ const App = () => (
       <Route path="/app/settings" element={<ProtectedRoute role="tenant"><AppShell><SettingsPage /></AppShell></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute role="admin"><AppShell admin><AdminDashboardPage /></AppShell></ProtectedRoute>} />
       <Route path="/admin/tenants" element={<ProtectedRoute role="admin"><AppShell admin><TenantManagementPage /></AppShell></ProtectedRoute>} />
+      <Route path="/admin/benchmark" element={<ProtectedRoute role="admin"><AppShell admin><RedTeamBenchmarkPage /></AppShell></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>
   </AuthProvider>

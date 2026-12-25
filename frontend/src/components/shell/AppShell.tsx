@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Layout, Menu, Button, Avatar, Dropdown, Space, Typography, Drawer } from 'antd'
-import { LayoutDashboard, FileSearch, KeyRound, LogOut, Menu as MenuIcon, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, FileSearch, KeyRound, LogOut, Menu as MenuIcon, ShieldCheck, FlaskConical } from 'lucide-react'
 
 import { useAuth } from '../../core/auth/useAuth'
 
@@ -20,6 +20,7 @@ const tenantMenu = [
 const adminMenu = [
   { key: '/admin', label: 'Overview', icon: LayoutDashboard },
   { key: '/admin/tenants', label: 'Tenants', icon: ShieldCheck },
+  { key: '/admin/benchmark', label: 'Red Team benchmark', icon: FlaskConical },
 ]
 
 export const AppShell = ({ children, admin = false }: AppShellProps) => {

@@ -13,6 +13,7 @@ import type {
   TenantUpdate,
   TenantUser,
   TenantUserCreate,
+  BenchmarkReport,
 } from '../../types/api'
 
 export const getMonitoringSummary = async (): Promise<MonitoringSummary> => {
@@ -125,5 +126,10 @@ export const getTenantUsers = async (): Promise<TenantUser[]> => {
 
 export const createTenantUser = async (values: TenantUserCreate): Promise<TenantUser> => {
   const { data } = await apiClient.post<TenantUser>('/api/v1/tenant/users', values)
+  return data
+}
+
+export const runRedTeamBenchmark = async (): Promise<BenchmarkReport> => {
+  const { data } = await apiClient.post<BenchmarkReport>('/api/v1/admin/benchmark/red-team')
   return data
 }

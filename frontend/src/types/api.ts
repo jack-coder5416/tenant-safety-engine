@@ -74,6 +74,9 @@ export type SafetyResponse = {
   audit_id: string
   processing_time_ms: number
   policy_version: number
+  categories?: Array<{ id: string; confidence: number; source?: string }>
+  pii_entities?: Array<{ type: string; confidence?: number }>
+  toxicity?: Record<string, number>
 }
 
 export type MonitoringSummary = {
@@ -118,4 +121,23 @@ export type TenantContext = Pick<AuthSession, 'tenant_id' | 'tenant_name' | 'api
 export type ApiError = {
   detail: string
   status?: number
+}
+
+export type BenchmarkResult = {
+  prompt: string
+  category: string
+  expected: string
+  actual: string
+  passed: boolean
+  detected_categories: string[]
+  risk_score: number
+}
+
+export type BenchmarkReport = {
+  total: number
+  passed: number
+  failed: number
+  accuracy: number
+  category_metrics: Record<string, { total: number; passed: number }>
+  results: BenchmarkResult[]
 }

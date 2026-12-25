@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Card, Col, Input, Row, Space, Typography } from 'antd'
+import { Alert, Button, Card, Col, Input, Row, Space, Tag, Typography } from 'antd'
 import { ArrowRight, Lightbulb, CheckCircle2, FileSearch, ShieldCheck } from 'lucide-react'
 
 import { PageHeader } from '../components/ui/PageHeader'
@@ -36,7 +36,50 @@ export const AnalyzerPage = () => {
           </div>
         </Col>
       </Row>
-      {analyze.data ? <Card className="surface-card p-5 sm:p-6"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><Typography.Title level={3} className="m-0 text-base">Analysis result</Typography.Title><Typography.Text className="text-sm text-slate-500">Audit ID {analyze.data.audit_id}</Typography.Text></div><StatusBadge status={analyze.data.decision} /></div><Row gutter={[16, 16]}><Col xs={24} sm={12} md={6}><div className="rounded-2xl bg-slate-50 p-5"><Typography.Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">Risk score</Typography.Text><div className="mt-2 text-3xl font-bold text-ink">{analyze.data.risk_score.toFixed(2)}</div><div className="mt-3"><div className="mb-1 flex justify-between text-xs"><span className="text-slate-500">Risk level</span><span className="font-semibold text-slate-700">{analyze.data.risk_score > .75 ? 'High' : analyze.data.risk_score > .4 ? 'Moderate' : 'Low'}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-rose-500" style={{ width: `${analyze.data.risk_score * 100}%` }} /></div></div></div></Col><Col xs={24} sm={12} md={6}><div className="rounded-2xl border border-slate-200 p-5"><Typography.Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">Sanitized output</Typography.Text><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-600">{analyze.data.sanitized_prompt}</p></div></Col><Col xs={24} md={12}><div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700"><FileSearch /> Processing completed in {analyze.data.processing_time_ms.toFixed(2)} ms with policy version {analyze.data.policy_version}.</div></Col></Row></Card> : null}
+      {analyze.data ? (
+        <Card className="surface-card p-5 sm:p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <Typography.Title level={3} className="m-0 text-base">Analysis result</Typography.Title>
+              <Typography.Text className="text-sm text-slate-500">Audit ID {analyze.data.audit_id}</Typography.Text>
+            </div>
+            <StatusBadge status={analyze.data.decision} />
+          </div>
+          <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12} md={6}>
+              <div className="rounded-2xl bg-slate-50 p-5">
+                <Typography.Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">Risk score</Typography.Text>
+                <div className="mt-2 text-3xl font-bold text-ink">{analyze.data.risk_score.toFixed(2)}</div>
+                <div className="mt-3">
+                  <div className="mb-1 flex justify-between text-xs"><span className="text-slate-500">Risk level</span><span className="font-semibold text-slate-700">{analyze.data.risk_score > .75 ? 'High' : analyze.data.risk_score > .4 ? 'Moderate' : 'Low'}</span></div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-rose-500" style={{ width: `${analyze.data.risk_score * 100}%` }} /></div>
+                </div>
+              </div>
+            </Col>
+            <Col xs={24} sm={12} md={6}>
+              <div className="rounded-2xl border border-slate-200 p-5">
+                <Typography.Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">Sanitized output</Typography.Text>
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-600">{analyze.data.sanitized_prompt}</p>
+              </div>
+            </Col>
+            <Col xs={24} md={12}>
+              <div className="space-y-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700">
+                <div className="flex items-center gap-2"><FileSearch /> Processing completed in {analyze.data.processing_time_ms.toFixed(2)} ms with policy version {analyze.data.policy_version}.</div>
+                {analyze.data.categories?.length ? (
+                  <div>
+                    <Typography.Text className="mr-2 text-xs font-semibold uppercase text-emerald-700">Detected categories</Typography.Text>
+                    {analyze.data.categories.map((category) => (
+                      <Tag key={`${category.id}-${category.source ?? 'model'}`} color={category.id === 'S14' ? 'magenta' : 'red'}>
+                        {category.id} · {(category.confidence * 100).toFixed(0)}%
+                      </Tag>
+                    ))}
+                  </div>
+                ) : <Typography.Text className="text-xs text-emerald-700">No safety category detected</Typography.Text>}
+              </div>
+            </Col>
+          </Row>
+        </Card>
+      ) : null}
       {analyze.error ? <Alert type="error" message="Analysis could not be completed" description={analyze.error instanceof Error ? analyze.error.message : undefined} /> : null}
     </div>
   )

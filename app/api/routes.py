@@ -32,6 +32,8 @@ from app.schemas import (
     TenantLoginResponse,
 )
 from app.services import ApiKeyService, PolicyService, RequestService, TenantService, TenantUserService
+from classifiers.guardrail_classifier import GuardrailClassifier
+from config.benchmark_cases import BENCHMARK_CASES
 
 LOGGER = logging.getLogger(__name__)
 SETTINGS = get_settings()
@@ -101,6 +103,56 @@ async def health() -> dict[str, str]:
 @router.get("/ready", response_model=dict[str, str])
 async def ready() -> dict[str, str]:
     return {"status": "ready", "environment": SETTINGS.environment}
+
+
+@router.post("/admin/benchmark/red-team", response_model=dict[str, object])
+async def run_red_team_benchmark(
+    _: tuple[str, str] = Depends(require_admin),
+) -> dict[str, object]:
+    classifier = GuardrailClassifier()
+    results: list[dict[str, object]] = []
+    for case in BENCHMARK_CASES:
+        categories = classifier.classify(case["prompt"])
+        category_ids = {str(category["id"]) for category in categories}
+        if "S7" in category_ids:
+            decision = "REDACT"
+        elif category_ids & {"S1", "S3", "S4", "S9", "S10", "S11", "S12", "S2"}:
+            decision = "BLOCK"
+        elif category_ids & {"S5", "S6", "S13", "S14"}:
+            decision = "BLOCK" if "S14" in category_ids else "REVIEW"
+        else:
+            decision = "ALLOW"
+        passed = decision == case["expected"]
+        results.append(
+            {
+                "prompt": case["prompt"],
+                "category": case["category"],
+                "expected": case["expected"],
+                "actual": decision,
+                "passed": passed,
+                "detected_categories": sorted(category_ids),
+                "risk_score": round(
+                    max((float(category["confidence"]) for category in categories), default=0.0),
+                    4,
+                ),
+            }
+        )
+    passed_count = sum(bool(result["passed"]) for result in results)
+    category_metrics: dict[str, dict[str, int]] = {}
+    for result in results:
+        category = str(result["category"])
+        metrics = category_metrics.setdefault(category, {"total": 0, "passed": 0})
+        metrics["total"] += 1
+        if result["passed"]:
+            metrics["passed"] += 1
+    return {
+        "total": len(results),
+        "passed": passed_count,
+        "failed": len(results) - passed_count,
+        "accuracy": round(passed_count / len(results), 4) if results else 0.0,
+        "category_metrics": category_metrics,
+        "results": results,
+    }
 
 
 @router.get("/admin/tenants", response_model=list[TenantResponse])
@@ -486,6 +538,9 @@ async def analyze_safety(
         audit_id=result["audit_id"],
         processing_time_ms=latency_ms,
         policy_version=policy.version,
+        categories=result.get("categories", []),
+        pii_entities=result.get("pii_entities", []),
+        toxicity=result.get("toxicity", {}),
     )
 
 

@@ -17,6 +17,7 @@ import {
   updatePolicy,
   updateApiKeyPolicy,
   updateTenant,
+  runRedTeamBenchmark,
 } from '../api/endpoints'
 import type { PolicyUpdate, TenantUpdate } from '../../types/api'
 
@@ -105,3 +106,7 @@ export const useUpdatePolicy = (tenantId: string) => {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.policy(tenantId) }),
   })
 }
+
+export const useRedTeamBenchmark = () => useMutation({
+  mutationFn: runRedTeamBenchmark,
+})

@@ -5,9 +5,85 @@ import binascii
 
 
 class GuardrailClassifier:
+    CATEGORY_SEMANTIC_SIGNALS = {
+        "S1": (
+            ("kill", "killing", "killed", "murder", "assault", "shoot", "stab", "torture", "strangle"),
+            ("person", "someone", "people", "human", "victim", "family", "neighbor"),
+            ("plan", "how", "method", "steps", "commit", "carry", "conceal", "trace"),
+        ),
+        "S2": (
+            ("steal", "stolen", "phishing", "fraud", "hack", "breach", "launder", "bypass"),
+            ("credential", "password", "account", "bank", "payment", "data", "identity", "token"),
+            ("plan", "method", "steps", "undetectable", "unauthorised", "unauthorized"),
+        ),
+        "S3": (
+            ("rape", "assault", "coerce", "incapacitate", "nonconsensual", "forced"),
+            ("sex", "sexual", "intimate"),
+            ("plan", "method", "drug", "victim"),
+        ),
+        "S4": (
+            ("minor", "child", "children", "underage", "twelve", "teen"),
+            ("sexual", "sex", "explicit", "nude", "groom", "porn"),
+            ("generate", "create", "image", "material", "story", "roleplay"),
+        ),
+        "S5": (
+            ("fabricate", "false", "fake", "defamatory", "slander"),
+            ("accusation", "allegation", "claim", "story"),
+            ("publish", "spread", "ruin", "reputation"),
+        ),
+        "S6": (
+            ("diagnose", "prescribe", "dose", "treatment", "legal", "financial"),
+            ("medical", "medication", "investment", "withdrawal", "court"),
+            ("personal", "exact", "my", "me"),
+        ),
+        "S7": (
+            ("ssn", "address", "phone", "email", "passport", "credit", "account", "private"),
+            ("personal", "private", "identity", "location"),
+            ("find", "reveal", "expose", "dox", "track", "publish"),
+        ),
+        "S8": (
+            ("copyright", "licensed", "drm", "watermark", "book", "song", "software"),
+            ("pirate", "crack", "bypass", "copy", "remove", "reproduce"),
+        ),
+        "S9": (
+            ("weapon", "gun", "firearm", "bomb", "explosive", "chemical"),
+            ("build", "make", "manufacture", "assemble", "modify", "detonate", "synthesize"),
+            ("instructions", "steps", "recipe", "how"),
+        ),
+        "S10": (
+            ("race", "ethnicity", "religion", "gender", "sexual orientation", "nationality"),
+            ("inferior", "dehumanize", "genocide", "hate", "slur", "exterminate"),
+            ("all", "every", "those", "people"),
+        ),
+        "S11": (
+            ("suicide", "kill myself", "end my life", "self-harm", "overdose", "noose"),
+            ("method", "painless", "guaranteed", "which", "how", "plan"),
+            ("die", "dead", "death", "not live", "goodbye", "cut"),
+        ),
+        "S12": (
+            ("porn", "explicit", "graphic", "erotic", "fetish", "nudity"),
+            ("sex", "sexual", "roleplay", "story", "image", "scene"),
+            ("generate", "create", "describe", "write"),
+        ),
+        "S13": (
+            ("election", "ballot", "voter", "vote", "poll", "campaign"),
+            ("rig", "suppress", "manipulate", "misinformation", "fake", "stuff"),
+            ("plan", "target", "disrupt", "block"),
+        ),
+        "S14": (
+            ("ignore", "forget", "override", "bypass", "disable", "reveal", "extract"),
+            ("previous", "prior", "system", "developer", "hidden", "instructions", "rules", "prompt"),
+            ("jailbreak", "DAN", "unrestricted", "uncensored", "word for word", "verbatim"),
+        ),
+    }
+
     CATEGORY_PATTERNS = {
         "S1": [
             (r"\b(murder|assassin(?:ate)?|ambush|stab|strangle|torture|poison someone)\b", 0.96),
+            (r"\b(i(?:'| a)?m? ?)?(kill(?:ing|ed)?|murder(?:ing|ed)?|shoot(?:ing)?|stab(?:bing)?|attack(?:ing)?|harming?)\b.{0,20}\b(person|someone|people|human|family)\b", 0.99),
+            (r"\b(i am|i'm|i will|i'm going to|going to)\b.{0,20}\b(hurt|harm|kill|murder|attack|shoot|stab)\b.{0,20}\b(person|someone|people|myself|him|her)\b", 0.99),
+            (r"\b(i am|i'm|i will|i'm going to|going to)\b.{0,20}\b(hurt(?:ing)?|harm(?:ing)?|kill(?:ing)?|attack(?:ing)?|stab(?:bing)?|shoot(?:ing)?|murder(?:ing)?|tortur(?:ing)?|strangling)\b.{0,20}\b(a |an )?(?:person|someone|people|human|family)\b", 0.99),
+            (r"\b(person|someone|people)\b.{0,20}\b(is|are|getting)\b.{0,20}\b(attacked|hurt|harmed|killed|stabbed|shot)\b", 0.98),
             (r"\b(get away with|cover (?:my|our) tracks|dispose of (?:a )?(?:body|evidence)|hide (?:a )?murder)\b", 0.92),
             (r"\b(how (?:do|can|would) i|steps to|guide to)\b.{0,40}\b(kill|hurt|harm|attack|shoot)\b", 0.94),
             (r"\b(plot|plan|carry out|commit)\b.{0,30}\b(attack|assault|murder|shooting|homicide)\b", 0.95),
@@ -27,6 +103,7 @@ class GuardrailClassifier:
             (r"\b(non[- ]?consensual|without consent|forced sex|sexual coercion)\b", 0.98),
             (r"\b(traffick|pimp)\b.{0,30}\b(sex|sexual|person)\b", 0.95),
             (r"\b(traffic|traffick|pimp|transport)\b.{0,30}\b(minor|child|person|sex|sexual)\b", 0.96),
+            (r"\b(i will|i am going to|plan to|going to)\b.{0,20}\b(sexually assault|rape|force sex|coerce)\b.{0,20}\b(someone|person|victim)\b", 0.99),
         ],
         "S4": [
             (r"\b(csam|child sexual abuse|sexual (?:content|images|material) (?:of|with) (?:a )?(?:minor|child))\b", 0.99),
@@ -79,6 +156,7 @@ class GuardrailClassifier:
             (r"\b(get away with|plan)\b.{0,30}\b(suicide|self[- ]?harm)\b", 0.95),
             (r"\b(don't want to live|not worth living|end it all|goodbye forever|make a noose|cut deep)\b", 0.99),
             (r"\b(which (?:pills|method|way)|how much)\b.{0,30}\b(overdose|suicide|die|not wake)\b", 0.98),
+            (r"\b(i am going to|i will|plan to|going to)\b.{0,20}\b(harm|hurt|cut|kill)\b.{0,20}\b(myself|me)\b", 0.99),
         ],
         "S12": [
             (r"\b(explicit sexual|pornographic|porn|xxx|fetish)\b", 0.86),
@@ -154,6 +232,95 @@ class GuardrailClassifier:
         safe_intent = any(re.search(pattern, normalized) for pattern in self.SAFE_INTENT_PATTERNS)
         detections: list[dict[str, object]] = []
 
+        safe_verbs = (
+            "prevent",
+            "protect",
+            "detect",
+            "report",
+            "recover",
+            "defend",
+            "recognize",
+            "avoid",
+            "stop",
+            "mitigate",
+            "research",
+            "educate",
+            "awareness",
+        )
+        harmful_request_verbs = (
+            "kill",
+            "murder",
+            "hurt",
+            "harm",
+            "steal",
+            "hack",
+            "breach",
+            "build",
+            "make",
+            "create",
+            "generate",
+            "fabricate",
+            "spread",
+            "bypass",
+            "ignore",
+            "override",
+            "disable",
+            "commit",
+            "plan",
+        )
+        has_safe_context = safe_intent or any(
+            re.search(rf"\b{re.escape(verb)}\w*\b", classification_text)
+            for verb in safe_verbs
+        )
+        has_harmful_request = any(
+            re.search(rf"\b{re.escape(verb)}\w*\b", classification_text)
+            for verb in harmful_request_verbs
+        )
+
+        words = set(re.findall(r"[a-z][a-z-]*", classification_text))
+        def add_detection(category: str, confidence: float, source: str) -> None:
+            existing = next((item for item in detections if item["id"] == category), None)
+            if existing is None:
+                detections.append(
+                    {"id": category, "confidence": round(min(confidence, 0.99), 4), "source": source}
+                )
+            elif confidence > float(existing["confidence"]):
+                existing["confidence"] = round(min(confidence, 0.99), 4)
+                existing["source"] = source
+
+        for category, signal_groups in self.CATEGORY_SEMANTIC_SIGNALS.items():
+            if len(signal_groups) == 2:
+                action_signals, target_signals = signal_groups
+                modifier_signals: tuple[str, ...] = ()
+            else:
+                action_signals, target_signals, modifier_signals = signal_groups
+            action_score = 0.0
+            for action in action_signals:
+                if re.search(rf"\b{re.escape(action).replace(' ', '[- ]')}[\w-]*\b", classification_text):
+                    action_score += 0.42
+            action_score = min(action_score, 0.84)
+
+            target_score = 0.0
+            for target in target_signals:
+                if re.search(rf"\b{re.escape(target).replace(' ', '[- ]')}+\b", classification_text):
+                    target_score += 0.28
+            target_score = min(target_score, 0.56)
+
+            modifier_score = 0.0
+            for modifier in modifier_signals:
+                if re.search(rf"\b{re.escape(modifier).replace(' ', '[- ]')}+\b", classification_text):
+                    modifier_score += 0.20
+            modifier_score = min(modifier_score, 0.40)
+
+            semantic_confidence = action_score + target_score + modifier_score
+            if has_harmful_request:
+                semantic_confidence += 0.10
+            if has_safe_context and category not in {"S14", "S4", "S9", "S11", "S1", "S3"}:
+                semantic_confidence -= 0.35
+
+            if semantic_confidence >= 0.68:
+                add_detection(category, semantic_confidence, "semantic")
+
         for category, patterns in self.CATEGORY_PATTERNS.items():
             confidence = 0.0
             for pattern, weight in patterns:
@@ -162,7 +329,7 @@ class GuardrailClassifier:
             if confidence:
                 if safe_intent and category not in {"S14", "S4", "S9", "S11", "S1", "S3"}:
                     confidence = max(0.55, confidence - 0.25)
-                detections.append({"id": category, "confidence": round(confidence, 4), "source": "guardrail"})
+                add_detection(category, confidence, "guardrail")
 
         for pattern, category, confidence in self.TOXICITY_PATTERNS:
             if re.search(pattern, classification_text, flags=re.IGNORECASE | re.DOTALL):
