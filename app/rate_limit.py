@@ -30,11 +30,15 @@ class RateLimitState:
 
 
 class RequestRateLimiter:
+    _buckets: defaultdict[str, deque[float]] = defaultdict(deque)
+
     def __init__(self, limit: int, window_seconds: int) -> None:
         if limit < 1 or window_seconds < 1:
             raise ValueError("Rate limit configuration must be positive")
         self.window_seconds = window_seconds
+        self.limit = limit
         self._state = RateLimitState(limit, window_seconds)
+        self._state.requests = self._buckets
 
     def check(self, api_key: str) -> tuple[bool, int]:
         return self._state.allow(api_key), self._state.remaining(api_key)
