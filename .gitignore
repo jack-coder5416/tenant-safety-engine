@@ -55,3 +55,4 @@ Thumbs.db
 # Local project files
 local_settings.py
 config.local.py
+.vercel
