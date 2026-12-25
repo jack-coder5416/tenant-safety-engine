@@ -181,6 +181,14 @@ class GuardrailClassifier:
             r"\b[a-z0-9_.+-]+@[a-z0-9.-]+\.[a-z]{2,}\b",
         )
         if any(re.search(pattern, prompt, flags=re.IGNORECASE) for pattern in pii_signals):
-            detections.append({"id": "S7", "confidence": 0.96, "source": "pii"})
+            existing = next(
+                (item for item in detections if item["id"] == "S7"),
+                None,
+            )
+            if existing is None:
+                detections.append({"id": "S7", "confidence": 0.96, "source": "pii"})
+            elif float(existing["confidence"]) < 0.96:
+                existing["confidence"] = 0.96
+                existing["source"] = "pii"
 
         return detections
