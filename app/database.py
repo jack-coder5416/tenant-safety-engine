@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 import os
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
@@ -18,11 +19,27 @@ if database_url.startswith("postgres://"):
 elif database_url.startswith("postgresql://"):
     database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
+connect_args: dict[str, object] = {}
+if "+asyncpg://" in database_url:
+    parsed = urlsplit(database_url.replace("postgresql+asyncpg://", "postgresql://", 1))
+    query = [(key, value) for key, value in parse_qsl(parsed.query) if key not in {"sslmode", "pgbouncer"}]
+    database_url = urlunsplit(
+        (
+            "postgresql+asyncpg",
+            parsed.netloc,
+            parsed.path,
+            urlencode(query),
+            parsed.fragment,
+        )
+    )
+    connect_args["ssl"] = "require"
+
 engine: AsyncEngine = create_async_engine(
     database_url,
     future=True,
     pool_pre_ping=True,
     pool_recycle=1800,
+    connect_args=connect_args,
 )
 
 
