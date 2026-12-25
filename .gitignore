@@ -56,3 +56,4 @@ Thumbs.db
 local_settings.py
 config.local.py
 .vercel
+.env*
