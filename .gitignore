@@ -1,0 +1,57 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env_venv/
+.safety_venv/
+
+# Environment variables and local configuration
+.env
+.env.*
+!.env.example
+
+# Dependency and package artifacts
+*.egg-info/
+*.egg
+build/
+dist/
+frontend/dist/
+frontend/node_modules/
+node_modules/
+wheelhouse/
+
+# Test and debugging artifacts
+.coverage
+coverage.xml
+pytest.xml
+*.log
+*.sqlite3
+*.db
+*.db*
+*.sqlite
+
+# IDE and editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+# Local project files
+local_settings.py
+config.local.py

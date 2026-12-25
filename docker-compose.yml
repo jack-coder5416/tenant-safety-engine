@@ -1,0 +1,24 @@
+services:
+  safety-api:
+    build:
+      context: .
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8002:8000"
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/safety.db
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-<SET_ADMIN_PASSWORD>}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      API_KEY_PREFIX: safety_
+      INFERENCE_TIMEOUT_SECONDS: "300"
+      REQUEST_LIMIT_PER_MINUTE: "100"
+      REQUEST_LIMIT_WINDOW_SECONDS: "60"
+      CORS_ORIGINS: '["http://localhost:3000"]'
+      LOG_LEVEL: INFO
+    volumes:
+      - safety-data:/data
+    restart: unless-stopped
+
+volumes:
+  safety-data:
