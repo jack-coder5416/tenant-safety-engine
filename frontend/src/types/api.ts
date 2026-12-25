@@ -141,3 +141,18 @@ export type BenchmarkReport = {
   category_metrics: Record<string, { total: number; passed: number }>
   results: BenchmarkResult[]
 }
+
+export type BenchmarkCase = {
+  id: string
+  name: string
+  prompt: string
+  category: string
+  expected_decision: SafetyDecision
+  source: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type BenchmarkCaseCreate = Pick<BenchmarkCase, 'name' | 'prompt' | 'category' | 'expected_decision' | 'source' | 'is_active'>
+export type BenchmarkCaseUpdate = Partial<BenchmarkCaseCreate>

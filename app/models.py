@@ -12,6 +12,23 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+class BenchmarkCase(Base):
+    __tablename__ = "benchmark_cases"
+    __table_args__ = (UniqueConstraint("name", name="uq_benchmark_case_name"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(String(32), nullable=False)
+    expected_decision: Mapped[str] = mapped_column(String(32), nullable=False)
+    source: Mapped[str] = mapped_column(String(160), nullable=False, default="custom")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
 class Tenant(Base):
     __tablename__ = "tenants"
 

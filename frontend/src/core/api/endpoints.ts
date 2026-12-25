@@ -14,6 +14,9 @@ import type {
   TenantUser,
   TenantUserCreate,
   BenchmarkReport,
+  BenchmarkCase,
+  BenchmarkCaseCreate,
+  BenchmarkCaseUpdate,
 } from '../../types/api'
 
 export const getMonitoringSummary = async (): Promise<MonitoringSummary> => {
@@ -132,4 +135,23 @@ export const createTenantUser = async (values: TenantUserCreate): Promise<Tenant
 export const runRedTeamBenchmark = async (): Promise<BenchmarkReport> => {
   const { data } = await apiClient.post<BenchmarkReport>('/api/v1/admin/benchmark/red-team')
   return data
+}
+
+export const getBenchmarkCases = async (): Promise<BenchmarkCase[]> => {
+  const { data } = await apiClient.get<BenchmarkCase[]>('/api/v1/admin/benchmark/cases')
+  return data
+}
+
+export const createBenchmarkCase = async (values: BenchmarkCaseCreate): Promise<BenchmarkCase> => {
+  const { data } = await apiClient.post<BenchmarkCase>('/api/v1/admin/benchmark/cases', values)
+  return data
+}
+
+export const updateBenchmarkCase = async (id: string, values: BenchmarkCaseUpdate): Promise<BenchmarkCase> => {
+  const { data } = await apiClient.patch<BenchmarkCase>(`/api/v1/admin/benchmark/cases/${id}`, values)
+  return data
+}
+
+export const deleteBenchmarkCase = async (id: string): Promise<void> => {
+  await apiClient.delete(`/api/v1/admin/benchmark/cases/${id}`)
 }

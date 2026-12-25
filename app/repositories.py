@@ -5,7 +5,7 @@ from sqlalchemy import case, delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import ApiKey, SafetyRequest, Tenant, TenantPolicy, TenantUser
+from app.models import ApiKey, BenchmarkCase, SafetyRequest, Tenant, TenantPolicy, TenantUser
 
 
 class TenantRepository:
@@ -39,6 +39,38 @@ class TenantRepository:
         if tenant is not None:
             tenant.is_active = False
             tenant.updated_at = datetime.now(tenant.updated_at.tzinfo)
+
+
+class BenchmarkCaseRepository:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def list(self, active_only: bool = False) -> list[BenchmarkCase]:
+        statement = select(BenchmarkCase).order_by(BenchmarkCase.category, BenchmarkCase.name)
+        if active_only:
+            statement = statement.where(BenchmarkCase.is_active.is_(True))
+        return list((await self.session.execute(statement)).scalars())
+
+    async def get(self, case_id: UUID) -> BenchmarkCase | None:
+        return await self.session.get(BenchmarkCase, case_id)
+
+    async def get_by_name(self, name: str) -> BenchmarkCase | None:
+        statement = select(BenchmarkCase).where(BenchmarkCase.name == name)
+        return (await self.session.execute(statement)).scalar_one_or_none()
+
+    async def create(self, case: BenchmarkCase) -> BenchmarkCase:
+        self.session.add(case)
+        await self.session.flush()
+        return case
+
+    async def update(self, case: BenchmarkCase) -> BenchmarkCase:
+        case.updated_at = datetime.now(case.updated_at.tzinfo)
+        await self.session.flush()
+        return case
+
+    async def delete(self, case: BenchmarkCase) -> None:
+        await self.session.delete(case)
+        await self.session.flush()
 
 
 class TenantUserRepository:

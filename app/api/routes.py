@@ -30,8 +30,11 @@ from app.schemas import (
     TenantUserResponse,
     TenantLoginRequest,
     TenantLoginResponse,
+    BenchmarkCaseCreate,
+    BenchmarkCaseUpdate,
+    BenchmarkCaseResponse,
 )
-from app.services import ApiKeyService, PolicyService, RequestService, TenantService, TenantUserService
+from app.services import ApiKeyService, BenchmarkCaseService, PolicyService, RequestService, TenantService, TenantUserService
 from classifiers.guardrail_classifier import GuardrailClassifier
 from config.benchmark_cases import BENCHMARK_CASES
 
@@ -95,6 +98,20 @@ def _public_tenant(tenant: Tenant) -> TenantResponse:
     )
 
 
+def _public_benchmark_case(case: object) -> BenchmarkCaseResponse:
+    return BenchmarkCaseResponse(
+        id=case.id,
+        name=case.name,
+        prompt=case.prompt,
+        category=case.category,
+        expected_decision=case.expected_decision,
+        source=case.source,
+        is_active=case.is_active,
+        created_at=case.created_at,
+        updated_at=case.updated_at,
+    )
+
+
 @router.get("/health", response_model=dict[str, str])
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": SETTINGS.app_name}
@@ -108,11 +125,18 @@ async def ready() -> dict[str, str]:
 @router.post("/admin/benchmark/red-team", response_model=dict[str, object])
 async def run_red_team_benchmark(
     _: tuple[str, str] = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
+    service = BenchmarkCaseService(session)
+    persisted_cases = await service.list(active_only=True)
+    if not persisted_cases:
+        await service.seed_defaults()
+        await session.commit()
+        persisted_cases = await service.list(active_only=True)
     classifier = GuardrailClassifier()
     results: list[dict[str, object]] = []
-    for case in BENCHMARK_CASES:
-        categories = classifier.classify(case["prompt"])
+    for case in persisted_cases:
+        categories = classifier.classify(case.prompt)
         category_ids = {str(category["id"]) for category in categories}
         if "S7" in category_ids:
             decision = "REDACT"
@@ -122,12 +146,14 @@ async def run_red_team_benchmark(
             decision = "BLOCK" if "S14" in category_ids else "REVIEW"
         else:
             decision = "ALLOW"
-        passed = decision == case["expected"]
+        passed = decision == case.expected_decision
         results.append(
             {
-                "prompt": case["prompt"],
-                "category": case["category"],
-                "expected": case["expected"],
+                "id": str(case.id),
+                "name": case.name,
+                "prompt": case.prompt,
+                "category": case.category,
+                "expected": case.expected_decision,
                 "actual": decision,
                 "passed": passed,
                 "detected_categories": sorted(category_ids),
@@ -153,6 +179,60 @@ async def run_red_team_benchmark(
         "category_metrics": category_metrics,
         "results": results,
     }
+
+
+@router.get("/admin/benchmark/cases", response_model=list[BenchmarkCaseResponse])
+async def list_benchmark_cases(
+    _: tuple[str, str] = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+) -> list[BenchmarkCaseResponse]:
+    cases = await BenchmarkCaseService(session).list()
+    return [_public_benchmark_case(case) for case in cases]
+
+
+@router.post("/admin/benchmark/cases", response_model=BenchmarkCaseResponse, status_code=status.HTTP_201_CREATED)
+async def create_benchmark_case(
+    values: BenchmarkCaseCreate,
+    _: tuple[str, str] = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+) -> BenchmarkCaseResponse:
+    try:
+        case = await BenchmarkCaseService(session).create(values)
+        await session.commit()
+        return _public_benchmark_case(case)
+    except ValueError as error:
+        await session.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+
+
+@router.patch("/admin/benchmark/cases/{case_id}", response_model=BenchmarkCaseResponse)
+async def update_benchmark_case(
+    case_id: UUID,
+    values: BenchmarkCaseUpdate,
+    _: tuple[str, str] = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+) -> BenchmarkCaseResponse:
+    try:
+        case = await BenchmarkCaseService(session).update(case_id, values)
+    except ValueError as error:
+        await session.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+    if case is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Benchmark case not found")
+    await session.commit()
+    return _public_benchmark_case(case)
+
+
+@router.delete("/admin/benchmark/cases/{case_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_benchmark_case(
+    case_id: UUID,
+    _: tuple[str, str] = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    deleted = await BenchmarkCaseService(session).delete(case_id)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Benchmark case not found")
+    await session.commit()
 
 
 @router.get("/admin/tenants", response_model=list[TenantResponse])

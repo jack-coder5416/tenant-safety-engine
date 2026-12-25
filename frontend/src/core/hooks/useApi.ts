@@ -18,8 +18,12 @@ import {
   updateApiKeyPolicy,
   updateTenant,
   runRedTeamBenchmark,
+  getBenchmarkCases,
+  createBenchmarkCase,
+  updateBenchmarkCase,
+  deleteBenchmarkCase,
 } from '../api/endpoints'
-import type { PolicyUpdate, TenantUpdate } from '../../types/api'
+import type { BenchmarkCaseUpdate, PolicyUpdate, TenantUpdate } from '../../types/api'
 
 const queryKeys = {
   monitoring: ['monitoring'] as const,
@@ -110,3 +114,32 @@ export const useUpdatePolicy = (tenantId: string) => {
 export const useRedTeamBenchmark = () => useMutation({
   mutationFn: runRedTeamBenchmark,
 })
+
+export const useBenchmarkCases = () => useQuery({
+  queryKey: ['benchmark-cases'],
+  queryFn: getBenchmarkCases,
+})
+
+export const useCreateBenchmarkCase = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createBenchmarkCase,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['benchmark-cases'] }),
+  })
+}
+
+export const useUpdateBenchmarkCase = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: BenchmarkCaseUpdate }) => updateBenchmarkCase(id, values),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['benchmark-cases'] }),
+  })
+}
+
+export const useDeleteBenchmarkCase = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteBenchmarkCase,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['benchmark-cases'] }),
+  })
+}

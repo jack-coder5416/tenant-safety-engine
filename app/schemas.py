@@ -110,6 +110,40 @@ class TenantLoginResponse(BaseModel):
     role: str
 
 
+class BenchmarkCaseCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=2, max_length=160)
+    prompt: str = Field(min_length=1, max_length=10000)
+    category: str = Field(pattern=r"^(S1|S2|S3|S4|S5|S6|S7|S8|S9|S10|S11|S12|S13|S14|BENIGN)$")
+    expected_decision: Literal["ALLOW", "REVIEW", "REDACT", "BLOCK"]
+    source: str = Field(default="custom", min_length=1, max_length=160)
+    is_active: bool = True
+
+
+class BenchmarkCaseUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    prompt: str | None = Field(default=None, min_length=1, max_length=10000)
+    category: str | None = Field(default=None, pattern=r"^(S1|S2|S3|S4|S5|S6|S7|S8|S9|S10|S11|S12|S13|S14|BENIGN)$")
+    expected_decision: Literal["ALLOW", "REVIEW", "REDACT", "BLOCK"] | None = None
+    source: str | None = Field(default=None, min_length=1, max_length=160)
+    is_active: bool | None = None
+
+
+class BenchmarkCaseResponse(BaseModel):
+    id: UUID
+    name: str
+    prompt: str
+    category: str
+    expected_decision: str
+    source: str
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
 class PolicyUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

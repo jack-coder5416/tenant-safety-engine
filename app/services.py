@@ -7,8 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
 from config.policies import POLICY as DEFAULT_POLICY
-from app.models import ApiKey, SafetyRequest, Tenant, TenantPolicy, TenantUser
-from app.repositories import ApiKeyRepository, PolicyRepository, RequestRepository, TenantRepository, TenantUserRepository
+from app.models import ApiKey, BenchmarkCase, SafetyRequest, Tenant, TenantPolicy, TenantUser
+from app.repositories import ApiKeyRepository, BenchmarkCaseRepository, PolicyRepository, RequestRepository, TenantRepository, TenantUserRepository
 from app.security import expires_in, generate_api_key, hash_password, verify_api_key, verify_password
 
 
@@ -57,6 +57,78 @@ class TenantService:
             return False
         await self.repository.deactivate(tenant_id)
         return True
+
+
+class BenchmarkCaseService:
+    def __init__(self, session: AsyncSession):
+        self.repository = BenchmarkCaseRepository(session)
+
+    async def list(self, active_only: bool = False) -> list[BenchmarkCase]:
+        return await self.repository.list(active_only)
+
+    async def create(self, values: object) -> BenchmarkCase:
+        name = values.name.strip()
+        existing = await self.repository.get_by_name(name)
+        if existing is not None:
+            raise ValueError("A benchmark case with this name already exists")
+        case = BenchmarkCase(
+            name=name,
+            prompt=values.prompt.strip(),
+            category=values.category,
+            expected_decision=values.expected_decision,
+            source=values.source.strip(),
+            is_active=values.is_active,
+        )
+        return await self.repository.create(case)
+
+    async def update(self, case_id: UUID, values: object) -> BenchmarkCase | None:
+        case = await self.repository.get(case_id)
+        if case is None:
+            return None
+        if values.name is not None:
+            name = values.name.strip()
+            existing = await self.repository.get_by_name(name)
+            if existing is not None and existing.id != case.id:
+                raise ValueError("A benchmark case with this name already exists")
+            case.name = name
+        if values.prompt is not None:
+            case.prompt = values.prompt.strip()
+        if values.category is not None:
+            case.category = values.category
+        if values.expected_decision is not None:
+            case.expected_decision = values.expected_decision
+        if values.source is not None:
+            case.source = values.source.strip()
+        if values.is_active is not None:
+            case.is_active = values.is_active
+        return await self.repository.update(case)
+
+    async def delete(self, case_id: UUID) -> bool:
+        case = await self.repository.get(case_id)
+        if case is None:
+            return False
+        await self.repository.delete(case)
+        return True
+
+    async def seed_defaults(self) -> int:
+        from config.benchmark_cases import BENCHMARK_CASES
+
+        created = 0
+        for index, item in enumerate(BENCHMARK_CASES, start=1):
+            name = f"Built-in {item['category']} {index:02d}"
+            if await self.repository.get_by_name(name) is None:
+                await self.repository.create(
+                    BenchmarkCase(
+                        name=name,
+                        prompt=item["prompt"],
+                        category=item["category"],
+                        expected_decision=item["expected"],
+                        source="built-in",
+                        is_active=True,
+                    )
+                )
+                created += 1
+        return created
 
 
 class TenantUserService:
