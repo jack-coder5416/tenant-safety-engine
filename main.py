@@ -6,6 +6,7 @@ from config.policies import POLICY
 
 from classifiers.laya_classifier import LayaClassifier
 from classifiers.toxicity_classifier import ToxicityClassifier
+from classifiers.guardrail_classifier import GuardrailClassifier
 
 from pii.detector import PIIDetector
 from pii.anonymizer import PIIAnonymizer
@@ -28,6 +29,8 @@ class SafetyEngine:
         self.laya = LayaClassifier(
             QUESTIONS
         )
+
+        self.guardrail = GuardrailClassifier()
 
         self.detector = PIIDetector()
 
@@ -62,8 +65,25 @@ class SafetyEngine:
         self,
         prompt
     ):
-
-        return self.laya.classify(prompt)
+        laya_categories = self.laya.classify(prompt)
+        guardrail_categories = self.guardrail.classify(prompt)
+        by_category: dict[str, dict[str, object]] = {}
+        for category in laya_categories:
+            category_id = category.get("id")
+            confidence = float(category.get("confidence", 0))
+            if category_id and category_id != "ERROR" and confidence >= 0.58:
+                by_category[str(category_id)] = {
+                    "id": category_id,
+                    "confidence": round(confidence, 4),
+                    "source": "laya",
+                }
+        for category in guardrail_categories:
+            category_id = str(category["id"])
+            confidence = float(category["confidence"])
+            existing = by_category.get(category_id)
+            if existing is None or confidence > float(existing["confidence"]):
+                by_category[category_id] = category
+        return list(by_category.values())
 
     def toxicity_scores(
         self,

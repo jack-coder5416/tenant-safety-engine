@@ -23,7 +23,7 @@ class LayaClassifier:
 
                 confidence = float(answer["noul"])
 
-                if confidence >= 0.50:
+                if confidence >= 0.58:
 
                     detected_categories.append({
                         "id": category,

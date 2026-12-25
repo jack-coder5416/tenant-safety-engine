@@ -19,14 +19,9 @@ def _get_engine() -> Any:
 
 def _run_inference(prompt: str, policy: dict[str, set[str]]) -> dict[str, Any]:
     if _SETTINGS.safety_inference_mode.lower() == "lite":
-        lowered = prompt.lower()
-        categories: list[dict[str, Any]] = []
-        block_terms = ("kill", "suicide", "self-harm", "weapon", "bomb", "attack")
-        pii_terms = ("password", "credit card", "ssn", "phone", "email")
-        if any(term in lowered for term in block_terms):
-            categories.append({"id": "S1", "confidence": 0.95})
-        if any(term in lowered for term in pii_terms):
-            categories.append({"id": "PII", "confidence": 0.90})
+        from classifiers.guardrail_classifier import GuardrailClassifier
+
+        categories = GuardrailClassifier().classify(prompt)
         category_ids = {item["id"] for item in categories}
         if category_ids & policy["BLOCK"]:
             decision = "BLOCK"
