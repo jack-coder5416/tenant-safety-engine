@@ -31,15 +31,46 @@ def _run_inference(prompt: str, policy: dict[str, set[str]]) -> dict[str, Any]:
             decision = "REVIEW"
         else:
             decision = "ALLOW"
+        confidence = max(
+            (float(item["confidence"]) for item in categories),
+            default=0.0,
+        )
+        if decision == "BLOCK":
+            risk_score = max(0.75, confidence)
+        elif decision == "REDACT":
+            risk_score = max(0.50, confidence)
+        elif decision == "REVIEW":
+            risk_score = max(0.45, confidence)
+        else:
+            risk_score = confidence
+        sanitized_prompt = prompt
+        if "S7" in category_ids:
+            import re
+
+            sanitized_prompt = re.sub(
+                r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b",
+                "[REDACTED_EMAIL]",
+                sanitized_prompt,
+            )
+            sanitized_prompt = re.sub(
+                r"\b\d{3}-?\d{2}-?\d{4}\b",
+                "[REDACTED_SSN]",
+                sanitized_prompt,
+            )
+            sanitized_prompt = re.sub(
+                r"\b(?:\+?\d[\d\s-]{8,}\d)\b",
+                "[REDACTED_PHONE]",
+                sanitized_prompt,
+            )
         return {
             "decision": decision,
-            "risk_score": 0.95 if decision == "BLOCK" else 0.15,
-            "sanitized_prompt": prompt,
+            "risk_score": round(risk_score, 4),
+            "sanitized_prompt": sanitized_prompt,
             "audit_id": __import__("uuid").uuid4().hex,
             "processing_time_ms": 1.0,
             "policy_version": 1,
             "categories": categories,
-            "pii_entities": [],
+            "pii_entities": [{"type": "PII", "confidence": confidence}] if "S7" in category_ids else [],
             "toxicity": {},
         }
     engine = _get_engine()
